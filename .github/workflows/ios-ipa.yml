@@ -1,0 +1,62 @@
+# Builds an unsigned Release .ipa on GitHub's macOS runners (which have a newer Xcode than
+# this Mac can run). Install it on the iPhone with Sideloadly, which signs it with your Apple ID.
+name: iOS unsigned IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      # The app's settings (see .env.example) come from an Actions secret; without it the app is built
+      # with example data. They end up inside the .ipa, which people can download from a public repo,
+      # so only set the secret in a private one.
+      - name: Write .env
+        env:
+          APP_ENV: ${{ secrets.APP_ENV }}
+        run: printf '%s\n' "$APP_ENV" > .env
+
+      - name: Use the newest Xcode 26
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$X" ]; then sudo xcode-select -s "$X"; fi
+          xcodebuild -version
+
+      - name: Generate the iOS project
+        run: npx expo prebuild --platform ios --no-install
+
+      - name: Install CocoaPods
+        working-directory: ios
+        env:
+          LANG: en_US.UTF-8
+        run: pod install
+
+      - name: Build Release without signing
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/Roster.xcworkspace -scheme Roster -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tail -n 200
+
+      - name: Package .ipa
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/Roster.app Payload/
+          zip -qry Roster.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Roster-ipa
+          path: Roster.ipa

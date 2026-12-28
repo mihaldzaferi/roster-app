@@ -1,0 +1,48 @@
+{
+  "expo": {
+    "name": "Roster",
+    "slug": "roster-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.roster.prototype"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "app.roster.prototype"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-audio",
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Roster adds your sessions and task deadlines to a Roster calendar and keeps it up to date."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Roster uses your photos so you can set a profile picture."
+        }
+      ],
+      "expo-font",
+      "expo-asset",
+      "expo-sqlite"
+    ],
+    "scheme": "roster"
+  }
+}
